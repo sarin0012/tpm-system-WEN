@@ -9595,142 +9595,16 @@ async function printIssueReport(id) {
 
     '</div>' +
 
-    '<script>' +
-      'var PDF_FILENAME = ' + JSON.stringify("Issue_Report_#" + displayCode + ".pdf") + ';' +
-      'var PDF_TITLE = ' + JSON.stringify("🚨 ใบแจ้งปัญหา & งานซ่อม - #" + displayCode) + ';' +
-      'var PDF_SHARE_TEXT = ' + JSON.stringify("🚨 ใบแจ้งปัญหา & งานซ่อม - #" + displayCode + "\n🧩 อุปกรณ์: " + (iss.TargetName || "-") + "\n📌 ปัญหา: " + (iss.IssueType || "-") + " - " + (iss.Description || "").substring(0, 80) + "\n🚨 Severity: " + (iss.Severity || "-") + " | สถานะ: " + (iss.Status || "Open") + "\n🔗 เข้าสู่ระบบ TPM: https://tpm-system-wen.vercel.app/") + ';' +
-      'function showToast(msg, type) {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (!t) {' +
-      '    t = document.createElement("div");' +
-      '    t.id = "print-toast";' +
-      '    t.className = "no-print";' +
-      '    t.style.cssText = "position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;z-index:999999;box-shadow:0 8px 24px rgba(0,0,0,0.35);display:flex;align-items:center;gap:10px;pointer-events:none;transition:opacity 0.25s ease;font-family:sans-serif;border:1px solid #334155;";' +
-      '    document.body.appendChild(t);' +
-      '  }' +
-      '  var icon = type === "loading" ? "<span style=\"display:inline-block;animation:spin 1s linear infinite;\">⏳</span>" : (type === "success" ? "✅" : (type === "error" ? "❌" : "ℹ️"));' +
-      '  t.innerHTML = icon + " <span>" + msg + "</span>";' +
-      '  t.style.display = "flex";' +
-      '  t.style.opacity = "1";' +
-      '  clearTimeout(window._toastTimer);' +
-      '  if (type !== "loading") {' +
-      '    window._toastTimer = setTimeout(function() {' +
-      '      t.style.opacity = "0";' +
-      '      setTimeout(function() { t.style.display = "none"; }, 260);' +
-      '    }, 4000);' +
-      '  }' +
-      '}' +
-      'function hideToast() {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (t) { t.style.opacity = "0"; setTimeout(function() { t.style.display = "none"; }, 260); }' +
-      '}' +
-      'function ensureHtml2Pdf(cb) {' +
-      '  if (typeof html2pdf !== "undefined") return cb();' +
-      '  showToast("กำลังโหลดระบบแปลงไฟล์ PDF...", "loading");' +
-      '  var s = document.createElement("script");' +
-      '  s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";' +
-      '  s.onload = function() { hideToast(); cb(); };' +
-      '  s.onerror = function() {' +
-      '    showToast("ไม่สามารถโหลดระบบ PDF ได้ กำลังเปิดหน้าต่างพิมพ์", "error");' +
-      '    setTimeout(function() { window.print(); }, 800);' +
-      '  };' +
-      '  document.head.appendChild(s);' +
-      '}' +
-      'function downloadBlob(blob, filename) {' +
-      '  var url = URL.createObjectURL(blob);' +
-      '  var a = document.createElement("a");' +
-      '  a.href = url;' +
-      '  a.download = filename;' +
-      '  document.body.appendChild(a);' +
-      '  a.click();' +
-      '  document.body.removeChild(a);' +
-      '  setTimeout(function() { URL.revokeObjectURL(url); }, 30000);' +
-      '}' +
-      'function showLineModal(filename, shareText) {' +
-      '  var existing = document.getElementById("line-share-modal");' +
-      '  if (existing) existing.remove();' +
-      '  var lineUrl = "https://line.me/R/share?text=" + encodeURIComponent(shareText);' +
-      '  var m = document.createElement("div");' +
-      '  m.id = "line-share-modal";' +
-      '  m.className = "no-print";' +
-      '  m.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.7);backdrop-filter:blur(3px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;";' +
-      '  m.innerHTML =' +
-      '    "<div style=\"background:#fff;border-radius:14px;padding:24px 20px;max-width:440px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.35);text-align:center;\">" +' +
-      '      "<div style=\"width:52px;height:52px;background:#06c755;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;\">📲</div>" +' +
-      '      "<h3 style=\"margin:0 0 6px;color:#0f172a;font-size:16px;font-weight:700;\">ดาวน์โหลดไฟล์ PDF เรียบร้อยแล้ว!</h3>" +' +
-      '      "<div style=\"background:#f1f5f9;border-radius:8px;padding:8px 12px;margin:10px 0 14px;font-size:12px;color:#334155;word-break:break-all;font-weight:600;\">📄 " + filename + "</div>" +' +
-      '      "<p style=\"font-size:12px;color:#64748b;line-height:1.5;margin:0 0 18px;text-align:left;\">" +' +
-      '        "1. ไฟล์ PDF ถูกบันทึกไว้ในเครื่องเรียบร้อยแล้ว<br>" +' +
-      '        "2. กดปุ่มด้านล่างเพื่อเปิด LINE แล้วแนบไฟล์นี้ส่งในห้องแชทได้ทันทีครับ" +' +
-      '      "</p>" +' +
-      '      "<div style=\"display:flex;gap:8px;justify-content:center;flex-wrap:wrap;\">" +' +
-      '        "<a href=\"" + lineUrl + "\" target=\"_blank\" onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 20px;background:#06c755;color:#fff;text-decoration:none;border-radius:7px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;\"><span>📲</span> <span>เปิด LINE ส่งข้อความ</span></a>" +' +
-      '        "<button onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 18px;background:#e2e8f0;color:#334155;border:none;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;\">✕ ปิด</button>" +' +
-      '      "</div>" +' +
-      '    "</div>";' +
-      '  document.body.appendChild(m);' +
-      '}' +
-      'function saveAsPDF() {' +
-      '  showToast("กำลังสร้างไฟล์ PDF กรุณารอสักครู่...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [4, 4, 4, 4],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).save().then(function() {' +
-      '      showToast("บันทึกไฟล์ PDF เรียบร้อยแล้ว!", "success");' +
-      '    }).catch(function(err) {' +
-      '      console.error("Save PDF error:", err);' +
-      '      showToast("เกิดข้อผิดพลาด กำลังเปิดหน้าต่างพิมพ์...", "error");' +
-      '      setTimeout(function() { window.print(); }, 800);' +
-      '    });' +
-      '  });' +
-      '}' +
-      'function shareIssueToLine() {' +
-      '  showToast("กำลังเตรียมไฟล์ PDF สำหรับ LINE...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [4, 4, 4, 4],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).outputPdf("blob").then(function(blob) {' +
-      '      hideToast();' +
-      '      var file = new File([blob], PDF_FILENAME, { type: "application/pdf" });' +
-      '      if (navigator.canShare && navigator.canShare({ files: [file] })) {' +
-      '        navigator.share({' +
-      '          files: [file],' +
-      '          title: PDF_TITLE,' +
-      '          text: PDF_SHARE_TEXT' +
-      '        }).then(function() {' +
-      '          showToast("ส่งไฟล์ไปยัง LINE สำเร็จ!", "success");' +
-      '        }).catch(function(err) {' +
-      '          if (err.name !== "AbortError") {' +
-      '            downloadBlob(blob, PDF_FILENAME);' +
-      '            showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '          }' +
-      '        });' +
-      '      } else {' +
-      '        downloadBlob(blob, PDF_FILENAME);' +
-      '        showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '      }' +
-      '    }).catch(function(err) {' +
-      '      console.error("Share to LINE error:", err);' +
-      '      showToast("ไม่สามารถสร้าง PDF ได้ กำลังเปิด LINE...", "error");' +
-      '      window.location.href = "https://line.me/R/share?text=" + encodeURIComponent(PDF_SHARE_TEXT);' +
-      '    });' +
-      '  });' +
-      '}' +
-    '<\/script>' +
+    buildPrintPdfHelperScript({
+      filename: sanitizePdfFilename('Issue_Report_' + displayCode),
+      title: '🚨 ใบแจ้งปัญหา & งานซ่อม - #' + displayCode,
+      shareText: '🚨 ใบแจ้งปัญหา & งานซ่อม - #' + displayCode + '\n🧩 อุปกรณ์: ' + (iss.TargetName || '-') + '\n📌 ปัญหา: ' + (iss.IssueType || '-') + ' - ' + (iss.Description || '').substring(0, 80) + '\n🚨 Severity: ' + (iss.Severity || '-') + ' | สถานะ: ' + (iss.Status || 'Open') + '\n🔗 เข้าสู่ระบบ TPM: https://tpm-system-wen.vercel.app/',
+      shareFn: 'shareIssueToLine',
+      orientation: 'portrait',
+      format: 'a4',
+      margin: [6, 6, 6, 6],
+      minWidth: 820
+    }) +
     '<' + '/body><' + '/html>';
 
   var w = window.open('', '_blank');
@@ -12264,142 +12138,16 @@ function printMonthlyExecutiveReport() {
         '</div>' +
       '</div>' +
     '</div>' +
-    '<script>' +
-      'var PDF_FILENAME = ' + JSON.stringify("TPM_Executive_Summary_" + (range.label || "Report").replace(/[^a-zA-Z0-9_\-\u0e00-\u0e7f]/g, "_") + ".pdf") + ';' +
-      'var PDF_TITLE = ' + JSON.stringify("📊 รายงานสรุปผู้บริหาร TPM Executive Summary") + ';' +
-      'var PDF_SHARE_TEXT = ' + JSON.stringify("📊 รายงานสรุปผู้บริหาร TPM Executive Summary\n📅 งวดข้อมูล: " + (range.label || "") + " (" + (scope || "") + ")\n✅ TPM Completion: " + (m ? m.tpmCompRate : 0) + "% (เสร็จ " + (m ? m.donePlans : 0) + "/" + (m ? m.totalPlans : 0) + " แผน)\n🚨 ปัญหา Breakdown ทั้งหมด: " + (m ? m.totalIssues : 0) + " เคส (ปิดแล้ว " + (m ? m.closedIssues : 0) + " เคส)\n🔗 เข้าสู่ระบบ TPM: https://tpm-system-wen.vercel.app/") + ';' +
-      'function showToast(msg, type) {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (!t) {' +
-      '    t = document.createElement("div");' +
-      '    t.id = "print-toast";' +
-      '    t.className = "no-print";' +
-      '    t.style.cssText = "position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;z-index:999999;box-shadow:0 8px 24px rgba(0,0,0,0.35);display:flex;align-items:center;gap:10px;pointer-events:none;transition:opacity 0.25s ease;font-family:sans-serif;border:1px solid #334155;";' +
-      '    document.body.appendChild(t);' +
-      '  }' +
-      '  var icon = type === "loading" ? "<span style=\"display:inline-block;animation:spin 1s linear infinite;\">⏳</span>" : (type === "success" ? "✅" : (type === "error" ? "❌" : "ℹ️"));' +
-      '  t.innerHTML = icon + " <span>" + msg + "</span>";' +
-      '  t.style.display = "flex";' +
-      '  t.style.opacity = "1";' +
-      '  clearTimeout(window._toastTimer);' +
-      '  if (type !== "loading") {' +
-      '    window._toastTimer = setTimeout(function() {' +
-      '      t.style.opacity = "0";' +
-      '      setTimeout(function() { t.style.display = "none"; }, 260);' +
-      '    }, 4000);' +
-      '  }' +
-      '}' +
-      'function hideToast() {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (t) { t.style.opacity = "0"; setTimeout(function() { t.style.display = "none"; }, 260); }' +
-      '}' +
-      'function ensureHtml2Pdf(cb) {' +
-      '  if (typeof html2pdf !== "undefined") return cb();' +
-      '  showToast("กำลังโหลดระบบแปลงไฟล์ PDF...", "loading");' +
-      '  var s = document.createElement("script");' +
-      '  s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";' +
-      '  s.onload = function() { hideToast(); cb(); };' +
-      '  s.onerror = function() {' +
-      '    showToast("ไม่สามารถโหลดระบบ PDF ได้ กำลังเปิดหน้าต่างพิมพ์", "error");' +
-      '    setTimeout(function() { window.print(); }, 800);' +
-      '  };' +
-      '  document.head.appendChild(s);' +
-      '}' +
-      'function downloadBlob(blob, filename) {' +
-      '  var url = URL.createObjectURL(blob);' +
-      '  var a = document.createElement("a");' +
-      '  a.href = url;' +
-      '  a.download = filename;' +
-      '  document.body.appendChild(a);' +
-      '  a.click();' +
-      '  document.body.removeChild(a);' +
-      '  setTimeout(function() { URL.revokeObjectURL(url); }, 30000);' +
-      '}' +
-      'function showLineModal(filename, shareText) {' +
-      '  var existing = document.getElementById("line-share-modal");' +
-      '  if (existing) existing.remove();' +
-      '  var lineUrl = "https://line.me/R/share?text=" + encodeURIComponent(shareText);' +
-      '  var m = document.createElement("div");' +
-      '  m.id = "line-share-modal";' +
-      '  m.className = "no-print";' +
-      '  m.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.7);backdrop-filter:blur(3px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;";' +
-      '  m.innerHTML =' +
-      '    "<div style=\"background:#fff;border-radius:14px;padding:24px 20px;max-width:440px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.35);text-align:center;\">" +' +
-      '      "<div style=\"width:52px;height:52px;background:#06c755;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;\">📲</div>" +' +
-      '      "<h3 style=\"margin:0 0 6px;color:#0f172a;font-size:16px;font-weight:700;\">ดาวน์โหลดไฟล์ PDF เรียบร้อยแล้ว!</h3>" +' +
-      '      "<div style=\"background:#f1f5f9;border-radius:8px;padding:8px 12px;margin:10px 0 14px;font-size:12px;color:#334155;word-break:break-all;font-weight:600;\">📄 " + filename + "</div>" +' +
-      '      "<p style=\"font-size:12px;color:#64748b;line-height:1.5;margin:0 0 18px;text-align:left;\">" +' +
-      '        "1. ไฟล์ PDF ถูกบันทึกไว้ในเครื่องเรียบร้อยแล้ว<br>" +' +
-      '        "2. กดปุ่มด้านล่างเพื่อเปิด LINE แล้วแนบไฟล์นี้ส่งในห้องแชทได้ทันทีครับ" +' +
-      '      "</p>" +' +
-      '      "<div style=\"display:flex;gap:8px;justify-content:center;flex-wrap:wrap;\">" +' +
-      '        "<a href=\"" + lineUrl + "\" target=\"_blank\" onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 20px;background:#06c755;color:#fff;text-decoration:none;border-radius:7px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;\"><span>📲</span> <span>เปิด LINE ส่งข้อความ</span></a>" +' +
-      '        "<button onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 18px;background:#e2e8f0;color:#334155;border:none;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;\">✕ ปิด</button>" +' +
-      '      "</div>" +' +
-      '    "</div>";' +
-      '  document.body.appendChild(m);' +
-      '}' +
-      'function saveAsPDF() {' +
-      '  showToast("กำลังสร้างไฟล์ PDF กรุณารอสักครู่...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [4, 4, 4, 4],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).save().then(function() {' +
-      '      showToast("บันทึกไฟล์ PDF เรียบร้อยแล้ว!", "success");' +
-      '    }).catch(function(err) {' +
-      '      console.error("Save PDF error:", err);' +
-      '      showToast("เกิดข้อผิดพลาด กำลังเปิดหน้าต่างพิมพ์...", "error");' +
-      '      setTimeout(function() { window.print(); }, 800);' +
-      '    });' +
-      '  });' +
-      '}' +
-      'function shareExecutiveToLine() {' +
-      '  showToast("กำลังเตรียมไฟล์ PDF สำหรับ LINE...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [4, 4, 4, 4],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).outputPdf("blob").then(function(blob) {' +
-      '      hideToast();' +
-      '      var file = new File([blob], PDF_FILENAME, { type: "application/pdf" });' +
-      '      if (navigator.canShare && navigator.canShare({ files: [file] })) {' +
-      '        navigator.share({' +
-      '          files: [file],' +
-      '          title: PDF_TITLE,' +
-      '          text: PDF_SHARE_TEXT' +
-      '        }).then(function() {' +
-      '          showToast("ส่งไฟล์ไปยัง LINE สำเร็จ!", "success");' +
-      '        }).catch(function(err) {' +
-      '          if (err.name !== "AbortError") {' +
-      '            downloadBlob(blob, PDF_FILENAME);' +
-      '            showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '          }' +
-      '        });' +
-      '      } else {' +
-      '        downloadBlob(blob, PDF_FILENAME);' +
-      '        showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '      }' +
-      '    }).catch(function(err) {' +
-      '      console.error("Share to LINE error:", err);' +
-      '      showToast("ไม่สามารถสร้าง PDF ได้ กำลังเปิด LINE...", "error");' +
-      '      window.location.href = "https://line.me/R/share?text=" + encodeURIComponent(PDF_SHARE_TEXT);' +
-      '    });' +
-      '  });' +
-      '}' +
-    '<\/script>' +
+    buildPrintPdfHelperScript({
+      filename: sanitizePdfFilename('TPM_Executive_Summary_' + (range.label || 'Report')),
+      title: '📊 รายงานสรุปผู้บริหาร TPM Executive Summary',
+      shareText: '📊 รายงานสรุปผู้บริหาร TPM Executive Summary\n📅 งวดข้อมูล: ' + (range.label || '') + ' (' + (scope || '') + ')\n✅ TPM Completion: ' + (m ? m.tpmCompRate : 0) + '% (เสร็จ ' + (m ? m.donePlans : 0) + '/' + (m ? m.totalPlans : 0) + ' แผน)\n🚨 ปัญหา Breakdown ทั้งหมด: ' + (m ? m.totalIssues : 0) + ' เคส (ปิดแล้ว ' + (m ? m.closedIssues : 0) + ' เคส)\n🔗 เข้าสู่ระบบ TPM: https://tpm-system-wen.vercel.app/',
+      shareFn: 'shareExecutiveToLine',
+      orientation: 'portrait',
+      format: 'a4',
+      margin: [6, 6, 6, 6],
+      minWidth: 820
+    }) +
     '</body></html>';
 
   win.document.open();
@@ -14677,142 +14425,16 @@ async function openPMPrintForm(moldId) {
     '</div>' +
 
     '<div id="print-area">' + pagesHtml + '</div>' +
-    '<script>' +
-      'var PDF_FILENAME = ' + JSON.stringify("TPM_Checklist_" + (mold.Name || "Mold").replace(/[^a-zA-Z0-9_\-\u0e00-\u0e7f]/g, "_") + "_FY" + (fy % 100) + ".pdf") + ';' +
-      'var PDF_TITLE = ' + JSON.stringify("📋 แบบฟอร์มตรวจเช็คแม่พิมพ์ (TPM Checklist) - " + (mold.Name || "")) + ';' +
-      'var PDF_SHARE_TEXT = ' + JSON.stringify("📋 แบบฟอร์มตรวจเช็คแม่พิมพ์ (TPM Checklist) - " + (mold.Name || "") + "\n🧩 โมล: " + (mold.Name || "") + (mold.AssetNo ? " (" + mold.AssetNo + ")" : "") + "\n📅 ประจำงวด: FY" + (fy % 100) + "\n🏭 Vendor: " + (mold.Vendor || "-") + "\n🔗 ดูข้อมูลโมล 360°: https://tpm-system-wen.vercel.app/?asset=" + encodeURIComponent(mold.ID || mold.AssetNo || "")) + ';' +
-      'function showToast(msg, type) {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (!t) {' +
-      '    t = document.createElement("div");' +
-      '    t.id = "print-toast";' +
-      '    t.className = "no-print";' +
-      '    t.style.cssText = "position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;z-index:999999;box-shadow:0 8px 24px rgba(0,0,0,0.35);display:flex;align-items:center;gap:10px;pointer-events:none;transition:opacity 0.25s ease;font-family:sans-serif;border:1px solid #334155;";' +
-      '    document.body.appendChild(t);' +
-      '  }' +
-      '  var icon = type === "loading" ? "<span style=\"display:inline-block;animation:spin 1s linear infinite;\">⏳</span>" : (type === "success" ? "✅" : (type === "error" ? "❌" : "ℹ️"));' +
-      '  t.innerHTML = icon + " <span>" + msg + "</span>";' +
-      '  t.style.display = "flex";' +
-      '  t.style.opacity = "1";' +
-      '  clearTimeout(window._toastTimer);' +
-      '  if (type !== "loading") {' +
-      '    window._toastTimer = setTimeout(function() {' +
-      '      t.style.opacity = "0";' +
-      '      setTimeout(function() { t.style.display = "none"; }, 260);' +
-      '    }, 4000);' +
-      '  }' +
-      '}' +
-      'function hideToast() {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (t) { t.style.opacity = "0"; setTimeout(function() { t.style.display = "none"; }, 260); }' +
-      '}' +
-      'function ensureHtml2Pdf(cb) {' +
-      '  if (typeof html2pdf !== "undefined") return cb();' +
-      '  showToast("กำลังโหลดระบบแปลงไฟล์ PDF...", "loading");' +
-      '  var s = document.createElement("script");' +
-      '  s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";' +
-      '  s.onload = function() { hideToast(); cb(); };' +
-      '  s.onerror = function() {' +
-      '    showToast("ไม่สามารถโหลดระบบ PDF ได้ กำลังเปิดหน้าต่างพิมพ์", "error");' +
-      '    setTimeout(function() { window.print(); }, 800);' +
-      '  };' +
-      '  document.head.appendChild(s);' +
-      '}' +
-      'function downloadBlob(blob, filename) {' +
-      '  var url = URL.createObjectURL(blob);' +
-      '  var a = document.createElement("a");' +
-      '  a.href = url;' +
-      '  a.download = filename;' +
-      '  document.body.appendChild(a);' +
-      '  a.click();' +
-      '  document.body.removeChild(a);' +
-      '  setTimeout(function() { URL.revokeObjectURL(url); }, 30000);' +
-      '}' +
-      'function showLineModal(filename, shareText) {' +
-      '  var existing = document.getElementById("line-share-modal");' +
-      '  if (existing) existing.remove();' +
-      '  var lineUrl = "https://line.me/R/share?text=" + encodeURIComponent(shareText);' +
-      '  var m = document.createElement("div");' +
-      '  m.id = "line-share-modal";' +
-      '  m.className = "no-print";' +
-      '  m.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.7);backdrop-filter:blur(3px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;";' +
-      '  m.innerHTML =' +
-      '    "<div style=\"background:#fff;border-radius:14px;padding:24px 20px;max-width:440px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.35);text-align:center;\">" +' +
-      '      "<div style=\"width:52px;height:52px;background:#06c755;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;\">📲</div>" +' +
-      '      "<h3 style=\"margin:0 0 6px;color:#0f172a;font-size:16px;font-weight:700;\">ดาวน์โหลดไฟล์ PDF เรียบร้อยแล้ว!</h3>" +' +
-      '      "<div style=\"background:#f1f5f9;border-radius:8px;padding:8px 12px;margin:10px 0 14px;font-size:12px;color:#334155;word-break:break-all;font-weight:600;\">📄 " + filename + "</div>" +' +
-      '      "<p style=\"font-size:12px;color:#64748b;line-height:1.5;margin:0 0 18px;text-align:left;\">" +' +
-      '        "1. ไฟล์ PDF ถูกบันทึกไว้ในเครื่องเรียบร้อยแล้ว<br>" +' +
-      '        "2. กดปุ่มด้านล่างเพื่อเปิด LINE แล้วแนบไฟล์นี้ส่งในห้องแชทได้ทันทีครับ" +' +
-      '      "</p>" +' +
-      '      "<div style=\"display:flex;gap:8px;justify-content:center;flex-wrap:wrap;\">" +' +
-      '        "<a href=\"" + lineUrl + "\" target=\"_blank\" onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 20px;background:#06c755;color:#fff;text-decoration:none;border-radius:7px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;\"><span>📲</span> <span>เปิด LINE ส่งข้อความ</span></a>" +' +
-      '        "<button onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 18px;background:#e2e8f0;color:#334155;border:none;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;\">✕ ปิด</button>" +' +
-      '      "</div>" +' +
-      '    "</div>";' +
-      '  document.body.appendChild(m);' +
-      '}' +
-      'function saveAsPDF() {' +
-      '  showToast("กำลังสร้างไฟล์ PDF กรุณารอสักครู่...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [4, 4, 4, 4],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).save().then(function() {' +
-      '      showToast("บันทึกไฟล์ PDF เรียบร้อยแล้ว!", "success");' +
-      '    }).catch(function(err) {' +
-      '      console.error("Save PDF error:", err);' +
-      '      showToast("เกิดข้อผิดพลาด กำลังเปิดหน้าต่างพิมพ์...", "error");' +
-      '      setTimeout(function() { window.print(); }, 800);' +
-      '    });' +
-      '  });' +
-      '}' +
-      'function sharePMToLine() {' +
-      '  showToast("กำลังเตรียมไฟล์ PDF สำหรับ LINE...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [4, 4, 4, 4],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).outputPdf("blob").then(function(blob) {' +
-      '      hideToast();' +
-      '      var file = new File([blob], PDF_FILENAME, { type: "application/pdf" });' +
-      '      if (navigator.canShare && navigator.canShare({ files: [file] })) {' +
-      '        navigator.share({' +
-      '          files: [file],' +
-      '          title: PDF_TITLE,' +
-      '          text: PDF_SHARE_TEXT' +
-      '        }).then(function() {' +
-      '          showToast("ส่งไฟล์ไปยัง LINE สำเร็จ!", "success");' +
-      '        }).catch(function(err) {' +
-      '          if (err.name !== "AbortError") {' +
-      '            downloadBlob(blob, PDF_FILENAME);' +
-      '            showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '          }' +
-      '        });' +
-      '      } else {' +
-      '        downloadBlob(blob, PDF_FILENAME);' +
-      '        showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '      }' +
-      '    }).catch(function(err) {' +
-      '      console.error("Share to LINE error:", err);' +
-      '      showToast("ไม่สามารถสร้าง PDF ได้ กำลังเปิด LINE...", "error");' +
-      '      window.location.href = "https://line.me/R/share?text=" + encodeURIComponent(PDF_SHARE_TEXT);' +
-      '    });' +
-      '  });' +
-      '}' +
-    '<\/script>' +
+    buildPrintPdfHelperScript({
+      filename: sanitizePdfFilename('TPM_Checklist_' + (mold.Name || 'Mold') + '_FY' + (fy % 100)),
+      title: '📋 แบบฟอร์มตรวจเช็คแม่พิมพ์ (TPM Checklist) - ' + (mold.Name || ''),
+      shareText: '📋 แบบฟอร์มตรวจเช็คแม่พิมพ์ (TPM Checklist) - ' + (mold.Name || '') + '\n🧩 โมล: ' + (mold.Name || '') + (mold.AssetNo ? ' (' + mold.AssetNo + ')' : '') + '\n📅 ประจำงวด: FY' + (fy % 100) + '\n🏭 Vendor: ' + (mold.Vendor || '-') + '\n🔗 ดูข้อมูลโมล 360°: https://tpm-system-wen.vercel.app/?asset=' + encodeURIComponent(mold.ID || mold.AssetNo || ''),
+      shareFn: 'sharePMToLine',
+      orientation: 'landscape',
+      format: 'a4',
+      margin: [4, 4, 4, 4],
+      minWidth: 1120
+    }) +
     '</body></html>';
 
   if (!printWin || printWin.closed) {
@@ -16293,7 +15915,7 @@ function printAssetQRSticker(assetIdOrNo, isBatch) {
       '<button onclick="shareQRToLine()" style="background:#06c755;color:#fff;border:none;padding:5px 12px;border-radius:4px;cursor:pointer;font-weight:bold;">📲 ส่งไปที่ LINE</button>' +
       '<button onclick="window.close()" style="background:#64748b;color:#fff;border:none;padding:5px 12px;border-radius:4px;cursor:pointer;">✕ ปิด</button>' +
     '</div>' +
-    '<div id="print-area"><div class="sticker-box">' +
+    '<div id="print-area" style="width:46mm;height:46mm;margin:0 auto;"><div class="sticker-box">' +
       '<div class="header-title">TPM SYSTEM • WEN</div>' +
       '<img class="qr-img" src="' + qrImgSrc + '" alt="QR Code"/>' +
       '<div style="width:100%;">' +
@@ -16302,142 +15924,16 @@ function printAssetQRSticker(assetIdOrNo, isBatch) {
         '<div class="asset-sub">' + subInfo + '</div>' +
       '</div>' +
     '</div></div>' +
-    '<script>' +
-      'var PDF_FILENAME = ' + JSON.stringify("QR_Sticker_" + (asset.AssetNo || asset.ID || "Asset") + ".pdf") + ';' +
-      'var PDF_TITLE = ' + JSON.stringify("🏷️ QR Code อุปกรณ์: " + (asset.Name || "")) + ';' +
-      'var PDF_SHARE_TEXT = ' + JSON.stringify("🏷️ QR Code อุปกรณ์: " + (asset.Name || "") + "\n🔢 รหัส Asset: " + (asset.AssetNo || asset.ID) + "\nℹ️ ข้อมูล: " + subInfo + "\n🔗 ลิงก์สแกนตรวจสอบ 360°:\n" + targetUrl) + ';' +
-      'function showToast(msg, type) {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (!t) {' +
-      '    t = document.createElement("div");' +
-      '    t.id = "print-toast";' +
-      '    t.className = "no-print";' +
-      '    t.style.cssText = "position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;z-index:999999;box-shadow:0 8px 24px rgba(0,0,0,0.35);display:flex;align-items:center;gap:10px;pointer-events:none;transition:opacity 0.25s ease;font-family:sans-serif;border:1px solid #334155;";' +
-      '    document.body.appendChild(t);' +
-      '  }' +
-      '  var icon = type === "loading" ? "<span style=\"display:inline-block;animation:spin 1s linear infinite;\">⏳</span>" : (type === "success" ? "✅" : (type === "error" ? "❌" : "ℹ️"));' +
-      '  t.innerHTML = icon + " <span>" + msg + "</span>";' +
-      '  t.style.display = "flex";' +
-      '  t.style.opacity = "1";' +
-      '  clearTimeout(window._toastTimer);' +
-      '  if (type !== "loading") {' +
-      '    window._toastTimer = setTimeout(function() {' +
-      '      t.style.opacity = "0";' +
-      '      setTimeout(function() { t.style.display = "none"; }, 260);' +
-      '    }, 4000);' +
-      '  }' +
-      '}' +
-      'function hideToast() {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (t) { t.style.opacity = "0"; setTimeout(function() { t.style.display = "none"; }, 260); }' +
-      '}' +
-      'function ensureHtml2Pdf(cb) {' +
-      '  if (typeof html2pdf !== "undefined") return cb();' +
-      '  showToast("กำลังโหลดระบบแปลงไฟล์ PDF...", "loading");' +
-      '  var s = document.createElement("script");' +
-      '  s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";' +
-      '  s.onload = function() { hideToast(); cb(); };' +
-      '  s.onerror = function() {' +
-      '    showToast("ไม่สามารถโหลดระบบ PDF ได้ กำลังเปิดหน้าต่างพิมพ์", "error");' +
-      '    setTimeout(function() { window.print(); }, 800);' +
-      '  };' +
-      '  document.head.appendChild(s);' +
-      '}' +
-      'function downloadBlob(blob, filename) {' +
-      '  var url = URL.createObjectURL(blob);' +
-      '  var a = document.createElement("a");' +
-      '  a.href = url;' +
-      '  a.download = filename;' +
-      '  document.body.appendChild(a);' +
-      '  a.click();' +
-      '  document.body.removeChild(a);' +
-      '  setTimeout(function() { URL.revokeObjectURL(url); }, 30000);' +
-      '}' +
-      'function showLineModal(filename, shareText) {' +
-      '  var existing = document.getElementById("line-share-modal");' +
-      '  if (existing) existing.remove();' +
-      '  var lineUrl = "https://line.me/R/share?text=" + encodeURIComponent(shareText);' +
-      '  var m = document.createElement("div");' +
-      '  m.id = "line-share-modal";' +
-      '  m.className = "no-print";' +
-      '  m.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.7);backdrop-filter:blur(3px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;";' +
-      '  m.innerHTML =' +
-      '    "<div style=\"background:#fff;border-radius:14px;padding:24px 20px;max-width:440px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.35);text-align:center;\">" +' +
-      '      "<div style=\"width:52px;height:52px;background:#06c755;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;\">📲</div>" +' +
-      '      "<h3 style=\"margin:0 0 6px;color:#0f172a;font-size:16px;font-weight:700;\">ดาวน์โหลดไฟล์ PDF เรียบร้อยแล้ว!</h3>" +' +
-      '      "<div style=\"background:#f1f5f9;border-radius:8px;padding:8px 12px;margin:10px 0 14px;font-size:12px;color:#334155;word-break:break-all;font-weight:600;\">📄 " + filename + "</div>" +' +
-      '      "<p style=\"font-size:12px;color:#64748b;line-height:1.5;margin:0 0 18px;text-align:left;\">" +' +
-      '        "1. ไฟล์ PDF ถูกบันทึกไว้ในเครื่องเรียบร้อยแล้ว<br>" +' +
-      '        "2. กดปุ่มด้านล่างเพื่อเปิด LINE แล้วแนบไฟล์นี้ส่งในห้องแชทได้ทันทีครับ" +' +
-      '      "</p>" +' +
-      '      "<div style=\"display:flex;gap:8px;justify-content:center;flex-wrap:wrap;\">" +' +
-      '        "<a href=\"" + lineUrl + "\" target=\"_blank\" onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 20px;background:#06c755;color:#fff;text-decoration:none;border-radius:7px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;\"><span>📲</span> <span>เปิด LINE ส่งข้อความ</span></a>" +' +
-      '        "<button onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 18px;background:#e2e8f0;color:#334155;border:none;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;\">✕ ปิด</button>" +' +
-      '      "</div>" +' +
-      '    "</div>";' +
-      '  document.body.appendChild(m);' +
-      '}' +
-      'function saveAsPDF() {' +
-      '  showToast("กำลังสร้างไฟล์ PDF กรุณารอสักครู่...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [2, 2, 2, 2],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: [52, 52], orientation: "portrait" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).save().then(function() {' +
-      '      showToast("บันทึกไฟล์ PDF เรียบร้อยแล้ว!", "success");' +
-      '    }).catch(function(err) {' +
-      '      console.error("Save PDF error:", err);' +
-      '      showToast("เกิดข้อผิดพลาด กำลังเปิดหน้าต่างพิมพ์...", "error");' +
-      '      setTimeout(function() { window.print(); }, 800);' +
-      '    });' +
-      '  });' +
-      '}' +
-      'function shareQRToLine() {' +
-      '  showToast("กำลังเตรียมไฟล์ PDF สำหรับ LINE...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [2, 2, 2, 2],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: [52, 52], orientation: "portrait" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).outputPdf("blob").then(function(blob) {' +
-      '      hideToast();' +
-      '      var file = new File([blob], PDF_FILENAME, { type: "application/pdf" });' +
-      '      if (navigator.canShare && navigator.canShare({ files: [file] })) {' +
-      '        navigator.share({' +
-      '          files: [file],' +
-      '          title: PDF_TITLE,' +
-      '          text: PDF_SHARE_TEXT' +
-      '        }).then(function() {' +
-      '          showToast("ส่งไฟล์ไปยัง LINE สำเร็จ!", "success");' +
-      '        }).catch(function(err) {' +
-      '          if (err.name !== "AbortError") {' +
-      '            downloadBlob(blob, PDF_FILENAME);' +
-      '            showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '          }' +
-      '        });' +
-      '      } else {' +
-      '        downloadBlob(blob, PDF_FILENAME);' +
-      '        showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '      }' +
-      '    }).catch(function(err) {' +
-      '      console.error("Share to LINE error:", err);' +
-      '      showToast("ไม่สามารถสร้าง PDF ได้ กำลังเปิด LINE...", "error");' +
-      '      window.location.href = "https://line.me/R/share?text=" + encodeURIComponent(PDF_SHARE_TEXT);' +
-      '    });' +
-      '  });' +
-      '}' +
-    '<\/script>' +
+    buildPrintPdfHelperScript({
+      filename: sanitizePdfFilename('QR_Sticker_' + (asset.AssetNo || asset.ID || 'Asset')),
+      title: '🏷️ QR Code อุปกรณ์: ' + (asset.Name || ''),
+      shareText: '🏷️ QR Code อุปกรณ์: ' + (asset.Name || '') + '\n🔢 รหัส Asset: ' + (asset.AssetNo || asset.ID) + '\nℹ️ ข้อมูล: ' + subInfo + '\n🔗 ลิงก์สแกนตรวจสอบ 360°:\n' + targetUrl,
+      shareFn: 'shareQRToLine',
+      orientation: 'portrait',
+      format: [52, 52],
+      margin: [2, 2, 2, 2],
+      minWidth: 0
+    }) +
     '</body></html>';
 
   var printWin = window.open('', '_blank');
@@ -16553,142 +16049,16 @@ function executeBatchQRPrint() {
     '<div id="print-area"><div class="grid-container">' +
       stickersHtml +
     '</div></div>' +
-    '<script>' +
-      'var PDF_FILENAME = ' + JSON.stringify("Batch_QR_Stickers_" + list.length + "_items.pdf") + ';' +
-      'var PDF_TITLE = ' + JSON.stringify("🏷️ แผ่นสติ๊กเกอร์ QR Code รวม A4 (" + list.length + " ดวง)") + ';' +
-      'var PDF_SHARE_TEXT = ' + JSON.stringify("🏷️ แผ่นสติ๊กเกอร์ QR Code รวม A4 (" + list.length + " ดวง)\nรายการสติ๊กเกอร์แม่พิมพ์/เครื่องจักรสำหรับติดหน้างาน จำนวน " + list.length + " รายการ\n🔗 เข้าสู่ระบบ TPM: https://tpm-system-wen.vercel.app/") + ';' +
-      'function showToast(msg, type) {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (!t) {' +
-      '    t = document.createElement("div");' +
-      '    t.id = "print-toast";' +
-      '    t.className = "no-print";' +
-      '    t.style.cssText = "position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;z-index:999999;box-shadow:0 8px 24px rgba(0,0,0,0.35);display:flex;align-items:center;gap:10px;pointer-events:none;transition:opacity 0.25s ease;font-family:sans-serif;border:1px solid #334155;";' +
-      '    document.body.appendChild(t);' +
-      '  }' +
-      '  var icon = type === "loading" ? "<span style=\"display:inline-block;animation:spin 1s linear infinite;\">⏳</span>" : (type === "success" ? "✅" : (type === "error" ? "❌" : "ℹ️"));' +
-      '  t.innerHTML = icon + " <span>" + msg + "</span>";' +
-      '  t.style.display = "flex";' +
-      '  t.style.opacity = "1";' +
-      '  clearTimeout(window._toastTimer);' +
-      '  if (type !== "loading") {' +
-      '    window._toastTimer = setTimeout(function() {' +
-      '      t.style.opacity = "0";' +
-      '      setTimeout(function() { t.style.display = "none"; }, 260);' +
-      '    }, 4000);' +
-      '  }' +
-      '}' +
-      'function hideToast() {' +
-      '  var t = document.getElementById("print-toast");' +
-      '  if (t) { t.style.opacity = "0"; setTimeout(function() { t.style.display = "none"; }, 260); }' +
-      '}' +
-      'function ensureHtml2Pdf(cb) {' +
-      '  if (typeof html2pdf !== "undefined") return cb();' +
-      '  showToast("กำลังโหลดระบบแปลงไฟล์ PDF...", "loading");' +
-      '  var s = document.createElement("script");' +
-      '  s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";' +
-      '  s.onload = function() { hideToast(); cb(); };' +
-      '  s.onerror = function() {' +
-      '    showToast("ไม่สามารถโหลดระบบ PDF ได้ กำลังเปิดหน้าต่างพิมพ์", "error");' +
-      '    setTimeout(function() { window.print(); }, 800);' +
-      '  };' +
-      '  document.head.appendChild(s);' +
-      '}' +
-      'function downloadBlob(blob, filename) {' +
-      '  var url = URL.createObjectURL(blob);' +
-      '  var a = document.createElement("a");' +
-      '  a.href = url;' +
-      '  a.download = filename;' +
-      '  document.body.appendChild(a);' +
-      '  a.click();' +
-      '  document.body.removeChild(a);' +
-      '  setTimeout(function() { URL.revokeObjectURL(url); }, 30000);' +
-      '}' +
-      'function showLineModal(filename, shareText) {' +
-      '  var existing = document.getElementById("line-share-modal");' +
-      '  if (existing) existing.remove();' +
-      '  var lineUrl = "https://line.me/R/share?text=" + encodeURIComponent(shareText);' +
-      '  var m = document.createElement("div");' +
-      '  m.id = "line-share-modal";' +
-      '  m.className = "no-print";' +
-      '  m.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.7);backdrop-filter:blur(3px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;";' +
-      '  m.innerHTML =' +
-      '    "<div style=\"background:#fff;border-radius:14px;padding:24px 20px;max-width:440px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.35);text-align:center;\">" +' +
-      '      "<div style=\"width:52px;height:52px;background:#06c755;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;\">📲</div>" +' +
-      '      "<h3 style=\"margin:0 0 6px;color:#0f172a;font-size:16px;font-weight:700;\">ดาวน์โหลดไฟล์ PDF เรียบร้อยแล้ว!</h3>" +' +
-      '      "<div style=\"background:#f1f5f9;border-radius:8px;padding:8px 12px;margin:10px 0 14px;font-size:12px;color:#334155;word-break:break-all;font-weight:600;\">📄 " + filename + "</div>" +' +
-      '      "<p style=\"font-size:12px;color:#64748b;line-height:1.5;margin:0 0 18px;text-align:left;\">" +' +
-      '        "1. ไฟล์ PDF ถูกบันทึกไว้ในเครื่องเรียบร้อยแล้ว<br>" +' +
-      '        "2. กดปุ่มด้านล่างเพื่อเปิด LINE แล้วแนบไฟล์นี้ส่งในห้องแชทได้ทันทีครับ" +' +
-      '      "</p>" +' +
-      '      "<div style=\"display:flex;gap:8px;justify-content:center;flex-wrap:wrap;\">" +' +
-      '        "<a href=\"" + lineUrl + "\" target=\"_blank\" onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 20px;background:#06c755;color:#fff;text-decoration:none;border-radius:7px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;\"><span>📲</span> <span>เปิด LINE ส่งข้อความ</span></a>" +' +
-      '        "<button onclick=\"document.getElementById(\'line-share-modal\').remove();\" style=\"padding:10px 18px;background:#e2e8f0;color:#334155;border:none;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;\">✕ ปิด</button>" +' +
-      '      "</div>" +' +
-      '    "</div>";' +
-      '  document.body.appendChild(m);' +
-      '}' +
-      'function saveAsPDF() {' +
-      '  showToast("กำลังสร้างไฟล์ PDF กรุณารอสักครู่...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [4, 4, 4, 4],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).save().then(function() {' +
-      '      showToast("บันทึกไฟล์ PDF เรียบร้อยแล้ว!", "success");' +
-      '    }).catch(function(err) {' +
-      '      console.error("Save PDF error:", err);' +
-      '      showToast("เกิดข้อผิดพลาด กำลังเปิดหน้าต่างพิมพ์...", "error");' +
-      '      setTimeout(function() { window.print(); }, 800);' +
-      '    });' +
-      '  });' +
-      '}' +
-      'function shareBatchQRToLine() {' +
-      '  showToast("กำลังเตรียมไฟล์ PDF สำหรับ LINE...", "loading");' +
-      '  ensureHtml2Pdf(function() {' +
-      '    var el = document.getElementById("print-area") || document.body;' +
-      '    var opt = {' +
-      '      margin: [4, 4, 4, 4],' +
-      '      filename: PDF_FILENAME,' +
-      '      image: { type: "jpeg", quality: 0.98 },' +
-      '      html2canvas: { scale: 2, useCORS: true, logging: false },' +
-      '      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },' +
-      '      pagebreak: { mode: ["css", "legacy"] }' +
-      '    };' +
-      '    html2pdf().set(opt).from(el).outputPdf("blob").then(function(blob) {' +
-      '      hideToast();' +
-      '      var file = new File([blob], PDF_FILENAME, { type: "application/pdf" });' +
-      '      if (navigator.canShare && navigator.canShare({ files: [file] })) {' +
-      '        navigator.share({' +
-      '          files: [file],' +
-      '          title: PDF_TITLE,' +
-      '          text: PDF_SHARE_TEXT' +
-      '        }).then(function() {' +
-      '          showToast("ส่งไฟล์ไปยัง LINE สำเร็จ!", "success");' +
-      '        }).catch(function(err) {' +
-      '          if (err.name !== "AbortError") {' +
-      '            downloadBlob(blob, PDF_FILENAME);' +
-      '            showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '          }' +
-      '        });' +
-      '      } else {' +
-      '        downloadBlob(blob, PDF_FILENAME);' +
-      '        showLineModal(PDF_FILENAME, PDF_SHARE_TEXT);' +
-      '      }' +
-      '    }).catch(function(err) {' +
-      '      console.error("Share to LINE error:", err);' +
-      '      showToast("ไม่สามารถสร้าง PDF ได้ กำลังเปิด LINE...", "error");' +
-      '      window.location.href = "https://line.me/R/share?text=" + encodeURIComponent(PDF_SHARE_TEXT);' +
-      '    });' +
-      '  });' +
-      '}' +
-    '<\/script>' +
+    buildPrintPdfHelperScript({
+      filename: sanitizePdfFilename('Batch_QR_Stickers_' + list.length + '_items'),
+      title: '🏷️ แผ่นสติ๊กเกอร์ QR Code รวม A4 (' + list.length + ' ดวง)',
+      shareText: '🏷️ แผ่นสติ๊กเกอร์ QR Code รวม A4 (' + list.length + ' ดวง)\nรายการสติ๊กเกอร์แม่พิมพ์/เครื่องจักรสำหรับติดหน้างาน จำนวน ' + list.length + ' รายการ\n🔗 เข้าสู่ระบบ TPM: https://tpm-system-wen.vercel.app/',
+      shareFn: 'shareBatchQRToLine',
+      orientation: 'portrait',
+      format: 'a4',
+      margin: [6, 6, 6, 6],
+      minWidth: 820
+    }) +
     '</body></html>';
 
   var printWin = window.open('', '_blank');
@@ -16699,6 +16069,332 @@ function executeBatchQRPrint() {
   } else {
     showToast('เบราว์เซอร์บล็อก Popup กรุณาอนุญาตเปิดหน้าต่าง Popup', 'warning');
   }
+}
+
+function sanitizePdfFilename(name) {
+  var base = String(name || 'TPM_Document').replace(/\.pdf$/i, '');
+  base = base.replace(/[\\/:*?"<>|#\s]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+  if (!base) base = 'TPM_Document';
+  return base + '.pdf';
+}
+
+function __tpmPrintHelperInit(cfg) {
+  var cachedBlob = null;
+  var isBusy = false;
+  var toastTimer = null;
+
+  function ensureSpinStyle() {
+    if (document.getElementById('tpm-print-helper-style')) return;
+    var st = document.createElement('style');
+    st.id = 'tpm-print-helper-style';
+    st.textContent = '@keyframes tpmSpin { to { transform: rotate(360deg); } }';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function showToast(msg, type) {
+    ensureSpinStyle();
+    var t = document.getElementById('print-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'print-toast';
+      t.className = 'no-print';
+      t.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;z-index:999999;box-shadow:0 8px 24px rgba(0,0,0,0.35);display:flex;align-items:center;gap:10px;pointer-events:none;transition:opacity 0.25s ease;font-family:sans-serif;border:1px solid #334155;';
+      document.body.appendChild(t);
+    }
+    while (t.firstChild) t.removeChild(t.firstChild);
+    var iconEl = document.createElement('span');
+    if (type === 'loading') {
+      iconEl.textContent = '⏳';
+      iconEl.style.display = 'inline-block';
+      iconEl.style.animation = 'tpmSpin 1s linear infinite';
+    } else if (type === 'success') {
+      iconEl.textContent = '✅';
+    } else if (type === 'error') {
+      iconEl.textContent = '❌';
+    } else {
+      iconEl.textContent = 'ℹ️';
+    }
+    var textEl = document.createElement('span');
+    textEl.textContent = String(msg || '');
+    t.appendChild(iconEl);
+    t.appendChild(textEl);
+    t.style.display = 'flex';
+    t.style.opacity = '1';
+    clearTimeout(toastTimer);
+    if (type !== 'loading') {
+      toastTimer = setTimeout(function() {
+        t.style.opacity = '0';
+        setTimeout(function() { t.style.display = 'none'; }, 260);
+      }, 4000);
+    }
+  }
+
+  function hideToast() {
+    var t = document.getElementById('print-toast');
+    if (t) {
+      t.style.opacity = '0';
+      setTimeout(function() { t.style.display = 'none'; }, 260);
+    }
+  }
+
+  function ensureHtml2Pdf(cb, onFail) {
+    if (typeof window.html2pdf === 'function') return cb();
+    showToast('กำลังโหลดระบบแปลงไฟล์ PDF...', 'loading');
+    var urls = [
+      'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js',
+      'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'
+    ];
+    var idx = 0;
+    function tryNext() {
+      if (typeof window.html2pdf === 'function') {
+        hideToast();
+        return cb();
+      }
+      if (idx >= urls.length) {
+        showToast('ไม่สามารถโหลดระบบ PDF ได้ กำลังเปิดหน้าต่างพิมพ์', 'error');
+        if (typeof onFail === 'function') onFail();
+        setTimeout(function() { window.print(); }, 800);
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = urls[idx++];
+      s.onload = function() {
+        if (typeof window.html2pdf === 'function') {
+          hideToast();
+          cb();
+        } else {
+          tryNext();
+        }
+      };
+      s.onerror = tryNext;
+      (document.head || document.documentElement).appendChild(s);
+    }
+    tryNext();
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 30000);
+  }
+
+  function getPdfBlob(onSuccess, onError) {
+    if (cachedBlob && cachedBlob.size > 0) {
+      return onSuccess(cachedBlob);
+    }
+    if (isBusy) return;
+    isBusy = true;
+    ensureHtml2Pdf(function() {
+      try {
+        window.scrollTo(0, 0);
+        var el = document.getElementById('print-area') || document.body;
+        var html2canvasOpts = {
+          scale: 2,
+          useCORS: true,
+          allowTaint: false,
+          logging: false,
+          backgroundColor: '#ffffff',
+          scrollX: 0,
+          scrollY: 0
+        };
+        if (cfg.minWidth > 0) {
+          html2canvasOpts.windowWidth = Math.max(document.documentElement.scrollWidth || 0, el.scrollWidth || 0, cfg.minWidth);
+        }
+        var opt = {
+          margin: cfg.margin || [6, 6, 6, 6],
+          filename: cfg.filename,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: html2canvasOpts,
+          jsPDF: { unit: 'mm', format: cfg.format || 'a4', orientation: cfg.orientation || 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] }
+        };
+        window.html2pdf().set(opt).from(el).outputPdf('blob').then(function(blob) {
+          isBusy = false;
+          if (!blob || !(blob.size > 0)) {
+            if (typeof onError === 'function') onError(new Error('Generated PDF blob is empty'));
+            return;
+          }
+          cachedBlob = blob;
+          onSuccess(blob);
+        }).catch(function(err) {
+          isBusy = false;
+          if (typeof onError === 'function') onError(err);
+        });
+      } catch (err) {
+        isBusy = false;
+        if (typeof onError === 'function') onError(err);
+      }
+    }, function() {
+      isBusy = false;
+      if (typeof onError === 'function') onError(new Error('Failed to load html2pdf'));
+    });
+  }
+
+  function showLineModal(blob, filename, shareText, canMobileFileShare) {
+    var existing = document.getElementById('line-share-modal');
+    if (existing) existing.remove();
+
+    var overlay = document.createElement('div');
+    overlay.id = 'line-share-modal';
+    overlay.className = 'no-print';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.72);backdrop-filter:blur(3px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;';
+
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#ffffff;border-radius:14px;padding:24px 20px;max-width:440px;width:100%;box-shadow:0 20px 40px rgba(0,0,0,0.35);text-align:center;';
+
+    var iconWrap = document.createElement('div');
+    iconWrap.style.cssText = 'width:52px;height:52px;background:#06c755;color:#ffffff;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;';
+    iconWrap.textContent = '📲';
+
+    var heading = document.createElement('h3');
+    heading.style.cssText = 'margin:0 0 6px;color:#0f172a;font-size:16px;font-weight:700;';
+    heading.textContent = canMobileFileShare ? 'ไฟล์ PDF พร้อมส่งเข้า LINE แล้ว' : 'ดาวน์โหลดไฟล์ PDF เรียบร้อยแล้ว!';
+
+    var badge = document.createElement('div');
+    badge.style.cssText = 'background:#f1f5f9;border-radius:8px;padding:8px 12px;margin:10px 0 14px;font-size:12px;color:#334155;word-break:break-all;font-weight:600;';
+    badge.textContent = '📄 ' + filename;
+
+    var desc = document.createElement('p');
+    desc.style.cssText = 'font-size:12.5px;color:#475569;line-height:1.6;margin:0 0 18px;text-align:left;';
+    if (canMobileFileShare) {
+      desc.textContent = 'แตะปุ่มสีเขียวด้านล่างเพื่อเปิดเมนูแชร์และเลือกแอป LINE เพื่อส่งไฟล์ PDF นี้เข้าห้องแชทได้ทันทีครับ';
+    } else {
+      var l1 = document.createTextNode('1. ไฟล์ PDF ถูกดาวน์โหลดลงเครื่องในโฟลเดอร์ Downloads แล้ว');
+      var br = document.createElement('br');
+      var l2 = document.createTextNode('2. กดปุ่มเปิด LINE แล้วลาก/แนบไฟล์ PDF ส่งในห้องแชทได้ทันที');
+      desc.appendChild(l1);
+      desc.appendChild(br);
+      desc.appendChild(l2);
+    }
+
+    var btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;';
+
+    if (canMobileFileShare) {
+      var shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.style.cssText = 'padding:10px 18px;background:#06c755;color:#ffffff;border:none;border-radius:7px;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;';
+      shareBtn.textContent = '📲 แตะเพื่อส่งไฟล์ PDF เข้า LINE ทันที';
+      shareBtn.addEventListener('click', function() {
+        try {
+          var f = new File([blob], filename, { type: 'application/pdf' });
+          navigator.share({ files: [f], title: cfg.title, text: shareText }).then(function() {
+            overlay.remove();
+            showToast('ส่งไฟล์ไปยัง LINE สำเร็จ!', 'success');
+          }).catch(function(err) {
+            if (err && err.name === 'AbortError') return;
+            downloadBlob(blob, filename);
+            showToast('ไม่สามารถเปิดเมนูแชร์ได้ ระบบดาวน์โหลด PDF ให้แทนแล้ว', 'error');
+          });
+        } catch (err) {
+          downloadBlob(blob, filename);
+          showToast('ระบบดาวน์โหลด PDF ลงเครื่องให้เรียบร้อยแล้ว', 'success');
+        }
+      });
+      btnRow.appendChild(shareBtn);
+    }
+
+    var lineLink = document.createElement('a');
+    lineLink.href = 'https://line.me/R/share?text=' + encodeURIComponent(shareText);
+    lineLink.target = '_blank';
+    lineLink.rel = 'noopener';
+    lineLink.style.cssText = canMobileFileShare
+      ? 'padding:10px 16px;background:#e2e8f0;color:#0f172a;text-decoration:none;border-radius:7px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;'
+      : 'padding:10px 20px;background:#06c755;color:#ffffff;text-decoration:none;border-radius:7px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;';
+    lineLink.textContent = '📲 เปิด LINE';
+    lineLink.addEventListener('click', function() {
+      overlay.remove();
+    });
+    btnRow.appendChild(lineLink);
+
+    var dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.style.cssText = 'padding:10px 16px;background:#0284c7;color:#ffffff;border:none;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;';
+    dlBtn.textContent = canMobileFileShare ? '📥 บันทึกไฟล์ PDF ลงเครื่อง' : '📥 ดาวน์โหลด PDF อีกครั้ง';
+    dlBtn.addEventListener('click', function() {
+      downloadBlob(blob, filename);
+      showToast('ดาวน์โหลดไฟล์ PDF เรียบร้อยแล้ว!', 'success');
+    });
+    btnRow.appendChild(dlBtn);
+
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.style.cssText = 'padding:10px 16px;background:#e2e8f0;color:#334155;border:none;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;';
+    closeBtn.textContent = '✕ ปิด';
+    closeBtn.addEventListener('click', function() {
+      overlay.remove();
+    });
+    btnRow.appendChild(closeBtn);
+
+    card.appendChild(iconWrap);
+    card.appendChild(heading);
+    card.appendChild(badge);
+    card.appendChild(desc);
+    card.appendChild(btnRow);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
+  function saveAsPDF() {
+    showToast('กำลังสร้างไฟล์ PDF กรุณารอสักครู่...', 'loading');
+    getPdfBlob(function(blob) {
+      downloadBlob(blob, cfg.filename);
+      showToast('บันทึกไฟล์ PDF เรียบร้อยแล้ว!', 'success');
+    }, function(err) {
+      console.error('Save PDF error:', err);
+      showToast('เกิดข้อผิดพลาด กำลังเปิดหน้าต่างพิมพ์...', 'error');
+      setTimeout(function() { window.print(); }, 800);
+    });
+  }
+
+  function shareToLine() {
+    showToast('กำลังเตรียมไฟล์ PDF สำหรับ LINE...', 'loading');
+    getPdfBlob(function(blob) {
+      hideToast();
+      var file = null;
+      try {
+        file = new File([blob], cfg.filename, { type: 'application/pdf' });
+      } catch (e) {
+        file = null;
+      }
+      var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      var canFileShare = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+      if (isMobile && canFileShare) {
+        navigator.share({
+          files: [file],
+          title: cfg.title,
+          text: cfg.shareText
+        }).then(function() {
+          showToast('ส่งไฟล์ไปยัง LINE สำเร็จ!', 'success');
+        }).catch(function(err) {
+          if (err && err.name === 'AbortError') return;
+          showLineModal(blob, cfg.filename, cfg.shareText, true);
+        });
+      } else {
+        downloadBlob(blob, cfg.filename);
+        showLineModal(blob, cfg.filename, cfg.shareText, false);
+      }
+    }, function(err) {
+      console.error('Share to LINE error:', err);
+      showToast('ไม่สามารถสร้าง PDF ได้ กำลังเปิด LINE...', 'error');
+      window.open('https://line.me/R/share?text=' + encodeURIComponent(cfg.shareText), '_blank', 'noopener');
+    });
+  }
+
+  window.saveAsPDF = saveAsPDF;
+  if (cfg.shareFn) {
+    window[cfg.shareFn] = shareToLine;
+  }
+}
+
+function buildPrintPdfHelperScript(cfg) {
+  return '<script>(' + __tpmPrintHelperInit.toString() + ')(' + JSON.stringify(cfg).replace(/<\/script/gi, '<\\/script') + ');<\/script>';
 }
 
 </script>
