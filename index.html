@@ -5616,6 +5616,13 @@ async function loadAllData() {
       return;
     }
 
+    if (STATE._pendingCompanyImport) {
+      var _imp = STATE._pendingCompanyImport;
+      STATE._pendingCompanyImport = null;
+      applyCompanyImportToIssueModal(_imp);
+      return;
+    }
+
     // Re-render currently active page
     const activePage = document.querySelector('.page.active');
     if (activePage) {
@@ -8803,6 +8810,7 @@ function filterIssues() {
       '<td style="white-space:nowrap">' +
         '<button class="btn btn-outline btn-sm" onclick="openIssueDetailModal(\'' + i.ID + '\')" title="ดูรายละเอียด/ประวัติ">🔍</button> ' +
         (can('issues', 'edit') ? '<button class="btn btn-ghost btn-sm" onclick="openIssueModal(\'' + i.ID + '\')" title="แก้ไขข้อมูลปัญหา/ซ่อม/Trial">✏️</button> ' : '') +
+        '<button class="btn btn-ghost btn-sm" onclick="sendJobToCompanyBridge(\'' + i.ID + '\')" title="ส่งข้อมูลไปกรอกเว็บบริษัท (Auto-Fill)">🏢</button> ' +
         '<button class="btn btn-ghost btn-sm" onclick="printIssueReport(\'' + i.ID + '\')" title="พิมพ์เอกสาร">🖨️</button> ' +
         actionButtons +
         (can('issues', 'delete') ? '<button class="btn btn-ghost btn-sm" onclick="delIssue(\'' + i.ID + '\')" title="ลบ">🗑️</button>' : '') +
@@ -9428,6 +9436,7 @@ async function openIssueDetailModal(id){
       '<button class="btn btn-outline" onclick="closeModal(\'issue-detail-modal\')">ปิด</button> ' +
       (canEditIss ? '<button class="btn btn-primary" onclick="closeModal(\'issue-detail-modal\'); openIssueModal(\'' + iss.ID + '\');">✏️ แก้ไขข้อมูล (Before/After/Trial)</button> ' : '') +
       '<button class="btn btn-outline" onclick="printIssueReport(\'' + iss.ID + '\');" style="color:var(--primary);border-color:var(--primary);font-weight:600;">🖨️ พิมพ์เอกสาร</button> ' +
+      '<button class="btn btn-outline" onclick="sendJobToCompanyBridge(\'' + iss.ID + '\');" style="color:#06c755;border-color:#06c755;font-weight:600;">🏢 ส่งไปเว็บบริษัท</button> ' +
       actionBtn;
   }
 
@@ -15005,6 +15014,7 @@ function renderFUCard(plan) {
     '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
       (!isClosed ? '<button class="btn btn-sm btn-primary" onclick="advanceFUStage(\''+plan.id+'\')" style="font-size:11px;padding:4px 10px;">➡️ เลื่อน Stage</button>' : '') +
       '<button class="btn btn-sm btn-outline" onclick="openFollowUpPlanModal(\''+plan.id+'\')" style="font-size:11px;padding:4px 10px;">✏️ แก้ไข</button>' +
+      '<button class="btn btn-sm btn-outline" onclick="sendJobToCompanyBridge(\''+(plan.issueId||'')+'\',\''+plan.id+'\')" style="font-size:11px;padding:4px 10px;color:#06c755;border-color:rgba(6,199,85,0.45);">🏢 ส่งเว็บบริษัท</button>' +
       (isClosed ? '' : '<button class="btn btn-sm" onclick="closeFUPlan(\''+plan.id+'\')" style="font-size:11px;padding:4px 10px;background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.4);">✅ ปิดงาน</button>') +
       '<button class="btn btn-sm btn-ghost" onclick="deleteFUPlan(\''+plan.id+'\')" style="font-size:11px;padding:4px 10px;color:#ef4444;">🗑️ ลบ</button>' +
     '</div>' +
@@ -16396,6 +16406,236 @@ function __tpmPrintHelperInit(cfg) {
 function buildPrintPdfHelperScript(cfg) {
   return '<script>(' + __tpmPrintHelperInit.toString() + ')(' + JSON.stringify(cfg).replace(/<\/script/gi, '<\\/script') + ');<\/script>';
 }
+
+// ============================================
+//  2-WAY COMPANY INTRANET SYNC BRIDGE
+// ============================================
+function sendJobToCompanyBridge(issueId, fuPlanId) {
+  var iss = issueId ? (STATE.issues || []).find(function(x) { return x.ID === issueId; }) : null;
+  var plans = (typeof getFUPlans === 'function') ? getFUPlans() : [];
+  var plan = null;
+  if (fuPlanId) {
+    plan = plans.find(function(p) { return p.id === fuPlanId; }) || null;
+  } else if (issueId) {
+    plan = plans.find(function(p) { return p.issueId === issueId; }) || null;
+  }
+  if (!iss && plan && plan.issueId) {
+    iss = (STATE.issues || []).find(function(x) { return x.ID === plan.issueId; }) || null;
+  }
+  if (!iss && !plan) {
+    showToast('ไม่พบข้อมูลงานสำหรับส่งไปยังเว็บบริษัท', 'error');
+    return;
+  }
+
+  var targetType = (iss && iss.TargetType) || (plan && plan.assetType) || '';
+  var targetId = (iss && iss.TargetID) || (plan && plan.assetId) || '';
+  var targetName = (iss && iss.TargetName) || (plan && plan.assetName) || '';
+
+  var asset = null;
+  var allMolds = (STATE.molds || []).map(function(m) { return Object.assign({ _type: 'Mold' }, m); });
+  var allMachines = (STATE.machines || []).map(function(mc) { return Object.assign({ _type: 'Machine' }, mc); });
+  var allAssets = allMolds.concat(allMachines);
+
+  if (targetId) {
+    asset = allAssets.find(function(a) { return a.ID === targetId; }) || null;
+  }
+  if (!asset && targetName) {
+    var normTarget = targetName.trim().toLowerCase();
+    asset = allAssets.find(function(a) { return (a.Name || '').trim().toLowerCase() === normTarget; }) || null;
+  }
+
+  var assetNo = (asset && asset.AssetNo) || '';
+  var model = (asset && asset.Model) || '';
+  var vendor = (asset && asset.Vendor) || (plan && plan.vendor) || '';
+
+  var rawOccurred = (iss && (iss.OccurredAt || iss.CreatedAt)) || (plan && plan.createdAt) || '';
+  var occurredDateDMY = formatDMY(rawOccurred, false);
+  var rawDue = (plan && (plan.trialDate || plan.repairDate || plan.liftDate)) || '';
+  var dueDateDMY = formatDMY(rawDue, false);
+
+  var baseDesc = (iss && iss.Description) || (plan && plan.desc) || '';
+  var cleanCorrective = '';
+  if (iss) {
+    cleanCorrective = (iss.CleanCorrectiveAction !== undefined)
+      ? iss.CleanCorrectiveAction
+      : String(iss.CorrectiveAction || '').replace(/\[TRIAL:\s*\{[\s\S]*?\}\s*\]/g, '').trim();
+  }
+  var descParts = [];
+  if (baseDesc) descParts.push(baseDesc);
+  if (iss && iss.RootCause) descParts.push('สาเหตุ: ' + iss.RootCause);
+  if (cleanCorrective) descParts.push('แนวทางแก้ไข: ' + cleanCorrective);
+  if (plan && plan.note) descParts.push('หมายเหตุ: ' + plan.note);
+  var fullDesc = descParts.join('\n').substring(0, 4000);
+
+  var issueCode = iss ? getIssueDisplayCode(iss) : (plan ? (plan.issueNo || plan.id) : '');
+  var projectTitle = ((targetName || 'งานซ่อม') + (baseDesc ? (' - ' + baseDesc) : '')).substring(0, 255);
+  var reporter = (iss && iss.ReportedBy) || (STATE.currentUser ? STATE.currentUser.Name : '');
+
+  var payload = {
+    source: 'tpm-app',
+    issueCode: issueCode,
+    targetType: targetType || (asset ? asset._type : 'Mold'),
+    targetName: targetName,
+    assetNo: assetNo,
+    model: model,
+    machineNo: assetNo,
+    issueType: (iss && iss.IssueType) || 'DPM',
+    projectTitle: projectTitle,
+    description: fullDesc,
+    occurredDateDMY: occurredDateDMY,
+    dueDateDMY: dueDateDMY,
+    reporter: reporter,
+    vendor: vendor
+  };
+
+  STATE._companyExportAck = false;
+  STATE._companyExportAckCb = null;
+
+  var summaryLines = [
+    'รหัสงาน TPM: #' + (issueCode || '-'),
+    'ชื่อโครงการ: ' + payload.projectTitle,
+    'หมายเลขทรัพย์สิน: ' + (assetNo || '-'),
+    'Model: ' + (model || '-'),
+    'ชื่อเครื่องจักร/โมล: ' + (targetName || '-'),
+    'ประเภทงาน: ' + payload.issueType,
+    'กำหนดเสร็จ: ' + (dueDateDMY || '-'),
+    'ผู้แจ้ง/ผู้รับผิดชอบ: ' + (reporter || '-'),
+    'รายละเอียด:\n' + (fullDesc || '-')
+  ];
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(summaryLines.join('\n')).catch(function() {});
+    }
+  } catch (e) {}
+
+  window.postMessage({ type: 'TPM_SYNC_EXPORT_TO_COMPANY', payload: payload }, window.location.origin);
+
+  var handled = false;
+  STATE._companyExportAckCb = function(ok) {
+    if (handled) return;
+    handled = true;
+    if (ok) {
+      showToast('✅ ส่งข้อมูลไปยัง Chrome Extension แล้ว! สลับไปเว็บบริษัทแล้วกด "📥 กรอกฟอร์มจาก TPM" ได้เลย', 'success');
+    } else {
+      showToast('📋 คัดลอกข้อมูลแล้ว (ติดตั้ง TPM Sync Extension ใน Chrome เพื่อ Auto-Fill เว็บบริษัทใน 1 คลิก)', 'info');
+    }
+  };
+
+  setTimeout(function() {
+    if (handled) return;
+    handled = true;
+    STATE._companyExportAckCb = null;
+    if (STATE._companyExportAck) {
+      showToast('✅ ส่งข้อมูลไปยัง Chrome Extension แล้ว! สลับไปเว็บบริษัทแล้วกด "📥 กรอกฟอร์มจาก TPM" ได้เลย', 'success');
+    } else {
+      showToast('📋 คัดลอกข้อมูลแล้ว (ติดตั้ง TPM Sync Extension ใน Chrome เพื่อ Auto-Fill เว็บบริษัทใน 1 คลิก)', 'info');
+    }
+  }, 600);
+}
+
+function importFromCompanyBridge(payload) {
+  if (!payload) return;
+  var hasAssets = (STATE.molds && STATE.molds.length > 0) || (STATE.machines && STATE.machines.length > 0);
+  if (!STATE.currentUser || !hasAssets) {
+    STATE._pendingCompanyImport = payload;
+    showToast('📥 ได้รับข้อมูลจากเว็บบริษัทแล้ว กำลังรอโหลดข้อมูล...', 'info');
+    return;
+  }
+  applyCompanyImportToIssueModal(payload);
+}
+
+async function applyCompanyImportToIssueModal(payload) {
+  if (!payload) return;
+  nav('issues');
+  await openIssueModal(null);
+
+  var normAssetNo = String(payload.assetNo || '').trim().toLowerCase();
+  var normAssetName = String(payload.assetName || '').trim().toLowerCase();
+
+  var candidates = [];
+  (STATE.molds || []).forEach(function(m) { candidates.push({ type: 'Mold', item: m }); });
+  (STATE.machines || []).forEach(function(mc) { candidates.push({ type: 'Machine', item: mc }); });
+
+  var matched = null;
+  if (normAssetNo) {
+    matched = candidates.find(function(c) {
+      return String(c.item.AssetNo || '').trim().toLowerCase() === normAssetNo;
+    }) || null;
+  }
+  if (!matched && normAssetName) {
+    matched = candidates.find(function(c) {
+      return String(c.item.Name || '').trim().toLowerCase() === normAssetName;
+    }) || null;
+  }
+  if (!matched && normAssetName && normAssetName.length >= 3) {
+    matched = candidates.find(function(c) {
+      var n = String(c.item.Name || '').trim().toLowerCase();
+      return n.length >= 3 && (n.indexOf(normAssetName) !== -1 || normAssetName.indexOf(n) !== -1);
+    }) || null;
+  }
+
+  if (matched) {
+    v_set('issue-target-type', matched.type);
+    loadIssueTargets(matched.item.ID);
+  }
+
+  var rawType = String(payload.issueType || '').trim();
+  if (['Breakdown', 'Quality', 'Minor Stop', 'DPM'].indexOf(rawType) !== -1) {
+    v_set('issue-type', rawType);
+    onIssueTypeChange();
+  } else if (rawType) {
+    v_set('issue-type', 'Other');
+    onIssueTypeChange();
+    v_set('issue-type-other', rawType.replace(/^Other:\s*/i, '').trim());
+  }
+
+  var descParts = [];
+  if (payload.reqNo) {
+    descParts.push('[SAP: ' + payload.reqNo + '] ' + (payload.description || ''));
+  } else if (payload.description) {
+    descParts.push(payload.description);
+  }
+  if (!matched && (payload.assetNo || payload.assetName)) {
+    descParts.push('[อุปกรณ์จากเว็บบริษัท: ' + [payload.assetNo, payload.assetName].filter(Boolean).join(' ') + ']');
+  }
+  v_set('issue-description', descParts.join('\n').trim());
+
+  var dm = String(payload.reqDate || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (dm) {
+    var yyyy = parseInt(dm[3], 10);
+    if (yyyy > 2400) yyyy -= 543;
+    var iso = yyyy + '-' + dm[2].padStart(2, '0') + '-' + dm[1].padStart(2, '0') + 'T08:00';
+    v_set('issue-occurred', iso);
+  }
+
+  v_set('issue-reporter', payload.reporter || (STATE.currentUser ? STATE.currentUser.Name : ''));
+
+  window.postMessage({ type: 'TPM_SYNC_IMPORT_CONSUMED' }, window.location.origin);
+
+  if (matched) {
+    showToast('✅ ดึงข้อมูล ' + (payload.reqNo ? ('#' + payload.reqNo + ' ') : '') + 'และจับคู่ ' + matched.item.Name + ' สำเร็จ!', 'success');
+  } else {
+    showToast('📥 ดึงข้อมูล ' + (payload.reqNo ? ('#' + payload.reqNo + ' ') : '') + 'แล้ว กรุณาเลือก Mold / Machine ที่ต้องการ', 'warning');
+  }
+}
+
+window.addEventListener('message', function(e) {
+  if (e.origin !== window.location.origin) return;
+  var d = e.data;
+  if (!d || !d.type) return;
+  if (d.type === 'TPM_SYNC_EXT_READY') {
+    STATE._companySyncExtVersion = d.version || '1.0.0';
+  } else if (d.type === 'TPM_SYNC_EXPORT_ACK') {
+    STATE._companyExportAck = !!d.ok;
+    if (typeof STATE._companyExportAckCb === 'function') {
+      var cb = STATE._companyExportAckCb;
+      STATE._companyExportAckCb = null;
+      cb(!!d.ok);
+    }
+  } else if (d.type === 'TPM_SYNC_IMPORT_FROM_COMPANY') {
+    importFromCompanyBridge(d.payload);
+  }
+});
 
 </script>
 <!-- MOBILE BOTTOM NAVIGATION -->
